@@ -1,0 +1,3 @@
+/* Smart Bazar minimal styling */
+.card-product img { height: 180px; object-fit: cover; }
+.badge-status { text-transform: uppercase; letter-spacing: .04em; }

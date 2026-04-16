@@ -1,0 +1,54 @@
+<?php
+require_once __DIR__ . '/includes/header.php';
+$u = require_login();
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_verify();
+    $cur = $_POST['current'] ?? '';
+    $new = $_POST['new'] ?? '';
+    $new2 = $_POST['new2'] ?? '';
+
+    if ($new !== $new2) {
+        set_flash('danger', 'New passwords do not match.');
+        redirect('/change_password.php');
+    }
+
+    $stmt = db()->prepare("SELECT password_hash FROM users WHERE id=?");
+    $stmt->execute([$u['id']]);
+    $row = $stmt->fetch();
+    if (!$row || !password_verify($cur, $row['password_hash'])) {
+        set_flash('danger', 'Current password is wrong.');
+        redirect('/change_password.php');
+    }
+
+    $hash = password_hash($new, PASSWORD_DEFAULT);
+    $stmt = db()->prepare("UPDATE users SET password_hash=? WHERE id=?");
+    $stmt->execute([$hash, $u['id']]);
+    set_flash('success', 'Password changed.');
+    redirect('/change_password.php');
+}
+?>
+
+<h3>Change password</h3>
+<div class="row">
+  <div class="col-lg-5">
+    <form method="post" class="card p-3">
+      <input type="hidden" name="csrf" value="<?= esc(csrf_token()) ?>">
+      <div class="mb-2">
+        <label class="form-label">Current password</label>
+        <input class="form-control" type="password" name="current" required>
+      </div>
+      <div class="mb-2">
+        <label class="form-label">New password</label>
+        <input class="form-control" type="password" name="new" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Confirm new password</label>
+        <input class="form-control" type="password" name="new2" required>
+      </div>
+      <button class="btn btn-primary">Update</button>
+    </form>
+  </div>
+</div>
+
+<?php require_once __DIR__ . '/includes/footer.php'; ?>
